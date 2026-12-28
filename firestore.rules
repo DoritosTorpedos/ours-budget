@@ -1,0 +1,25 @@
+rules_version = '2';
+
+// Paste these rules in Firebase Console -> Firestore Database -> Rules -> Publish
+// Replace the two placeholder emails below with Edward's and Maria's exact emails.
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAllowedMember() {
+      return request.auth != null
+        && request.auth.token.email != null
+        && request.auth.token.email.lower() in [
+          'edward@example.com',
+          'maria@example.com'
+        ];
+    }
+
+    match /shared/ours_v2 {
+      allow read, write: if isAllowedMember();
+    }
+
+    // Deny everything else by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

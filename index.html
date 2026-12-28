@@ -1,0 +1,2426 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Ours — Edward &amp; Maria Budget</title>
+  <meta name="description" content="Yours, Mine & Ours real-time couple's budget tracker synced via Cloud Firestore." />
+
+  <!-- iOS Safari PWA ("Add to Home Screen") -->
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Ours" />
+  <meta name="theme-color" id="theme-color-meta" content="#14532d" />
+  <link rel="apple-touch-icon" href="./icon-180.png" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+
+  <!-- Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+
+  <style>
+    :root {
+      --primary: #14532d;
+      --primary-2: #166534;
+      --accent: #22c55e;
+      --hero-from: #0f3f22;
+      --hero-to: #166534;
+      --page-bg: #f3f6f4;
+      --soft-bg: #dcfce7;
+      --soft-text: #14532d;
+      --ring-color: rgba(22, 101, 52, 0.22);
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    body[data-theme="edward"] {
+      --primary: #14532d;
+      --primary-2: #166534;
+      --accent: #22c55e;
+      --hero-from: #0e3b20;
+      --hero-to: #166534;
+      --page-bg: #f3f6f4;
+      --soft-bg: #dcfce7;
+      --soft-text: #14532d;
+      --ring-color: rgba(22, 101, 52, 0.22);
+    }
+
+    body[data-theme="maria"] {
+      --primary: #6b21a8;
+      --primary-2: #7e22ce;
+      --accent: #a855f7;
+      --hero-from: #4a1276;
+      --hero-to: #7e22ce;
+      --page-bg: #f7f4fa;
+      --soft-bg: #f3e8ff;
+      --soft-text: #6b21a8;
+      --ring-color: rgba(126, 34, 206, 0.22);
+    }
+
+    body[data-theme="ours"] {
+      --primary: #0f766e;
+      --primary-2: #0d9488;
+      --accent: #14b8a6;
+      --hero-from: #0b514c;
+      --hero-to: #0d9488;
+      --page-bg: #f2f8f7;
+      --soft-bg: #ccfbf1;
+      --soft-text: #0f766e;
+      --ring-color: rgba(13, 148, 136, 0.22);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--page-bg);
+      color: #0f172a;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      transition: background-color 0.28s ease;
+      overflow-x: hidden;
+      min-height: 100dvh;
+    }
+
+    h1, h2, h3, .font-display {
+      font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, sans-serif;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .theme-hero {
+      background:
+        radial-gradient(120% 90% at 92% 6%, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 55%),
+        linear-gradient(135deg, var(--hero-from) 0%, var(--hero-to) 100%);
+      transition: background 0.3s ease;
+    }
+
+    .theme-btn {
+      background-color: var(--primary);
+      color: #fff;
+      transition: background-color 0.2s ease, transform 0.12s ease, opacity 0.2s ease;
+    }
+    .theme-btn:hover { background-color: var(--primary-2); }
+    .theme-btn:active { transform: scale(0.97); }
+    .theme-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .theme-soft {
+      background-color: var(--soft-bg);
+      color: var(--soft-text);
+      transition: background-color 0.25s ease, color 0.25s ease;
+    }
+
+    .theme-bar {
+      background: linear-gradient(90deg, var(--primary) 0%, var(--primary-2) 100%);
+      transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease;
+    }
+
+    .theme-text {
+      color: var(--primary);
+      transition: color 0.25s ease;
+    }
+
+    .app-card {
+      background: #ffffff;
+      border: 1px solid rgba(15, 23, 42, 0.06);
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03), 0 8px 24px -16px rgba(15, 23, 42, 0.16);
+      border-radius: 1.25rem;
+    }
+
+    .glass-header {
+      background: rgba(255, 255, 255, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+      padding-top: calc(0.65rem + var(--safe-top));
+    }
+
+    .safe-bottom-pad {
+      padding-bottom: calc(6.5rem + var(--safe-bottom));
+    }
+
+    .fab-btn {
+      position: fixed;
+      right: max(1.1rem, calc((100vw - 520px) / 2 + 1.1rem));
+      bottom: calc(1.25rem + var(--safe-bottom));
+      width: 58px;
+      height: 58px;
+      border-radius: 9999px;
+      background: linear-gradient(135deg, var(--primary) 0%, var(--primary-2) 100%);
+      color: #ffffff;
+      box-shadow: 0 12px 28px -8px rgba(15, 23, 42, 0.4), 0 4px 10px -2px rgba(15, 23, 42, 0.2);
+      z-index: 40;
+      transition: transform 0.15s ease, background 0.25s ease, box-shadow 0.2s ease;
+    }
+    .fab-btn:hover { transform: translateY(-1px) scale(1.03); }
+    .fab-btn:active { transform: scale(0.94); }
+
+    /* Prevent iOS auto-zoom on form inputs */
+    input, select, textarea {
+      font-size: 16px;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      outline: none;
+      box-shadow: 0 0 0 3px var(--ring-color);
+      border-color: var(--primary);
+    }
+
+    /* Bottom sheet animation */
+    .sheet-backdrop {
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      pointer-events: auto;
+    }
+    .sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+      padding-bottom: calc(1.25rem + var(--safe-bottom));
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+    @media (min-width: 640px) {
+      .sheet-panel {
+        transform: translateY(20px) scale(0.97);
+        opacity: 0;
+        transition: transform 0.22s ease, opacity 0.22s ease;
+        padding-bottom: 1.5rem;
+      }
+      .sheet-backdrop.open .sheet-panel {
+        transform: translateY(0) scale(1);
+        opacity: 1;
+      }
+    }
+
+    /* Subtle fade-in for views */
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .fade-up { animation: fadeUp 0.26s ease both; }
+
+    /* Tab slider */
+    .tab-pill {
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.25s ease;
+      background-color: var(--primary);
+    }
+
+    /* Live dot pulse */
+    @keyframes livePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.45; transform: scale(1.25); }
+    }
+    .dot-pulse { animation: livePulse 2.2s ease-in-out infinite; }
+  </style>
+</head>
+<body data-theme="edward">
+
+  <!-- ===================== LOADING SCREEN ===================== -->
+  <div id="loading-screen" class="fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#f2f8f7] px-6">
+    <img src="./icon-180.png" alt="Ours" class="w-20 h-20 rounded-[22px] shadow-lg mb-5" />
+    <div class="w-7 h-7 rounded-full border-[3px] border-teal-700/20 border-t-teal-700 animate-spin"></div>
+    <p class="text-xs font-medium text-slate-500 mt-3 tracking-wide">Connecting securely…</p>
+  </div>
+
+  <!-- ===================== AUTH SCREEN (Firebase Auth — No PIN) ===================== -->
+  <div id="auth-screen" class="hidden fixed inset-0 z-50 overflow-y-auto bg-[#f2f8f7] flex items-center justify-center p-5"
+       style="padding-top: calc(1.5rem + var(--safe-top)); padding-bottom: calc(1.5rem + var(--safe-bottom));">
+    <div class="w-full max-w-[390px] app-card p-6 sm:p-7 fade-up">
+      <div class="flex flex-col items-center text-center mb-6">
+        <img src="./icon-180.png" alt="Ours icon" class="w-16 h-16 rounded-[18px] shadow-md mb-3.5" />
+        <h1 class="text-2xl font-extrabold tracking-tight text-slate-900">Ours</h1>
+        <p class="text-sm text-slate-500 mt-1">Edward &amp; Maria · Private Budget</p>
+      </div>
+
+      <div id="auth-error" class="hidden mb-4 rounded-xl bg-rose-50 border border-rose-200 px-3.5 py-2.5 text-xs font-medium text-rose-700 leading-relaxed"></div>
+      <div id="auth-notice" class="hidden mb-4 rounded-xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5 text-xs font-medium text-emerald-800 leading-relaxed"></div>
+
+      <form id="login-form" class="space-y-3.5" novalidate>
+        <div>
+          <label for="login-email" class="block text-xs font-semibold text-slate-600 mb-1.5">Email</label>
+          <input id="login-email" type="email" autocomplete="email" inputmode="email" required
+                 placeholder="you@example.com"
+                 class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 text-slate-900 placeholder:text-slate-400 transition" />
+        </div>
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="login-password" class="block text-xs font-semibold text-slate-600">Password</label>
+            <button type="button" id="forgot-password-btn" class="text-xs font-semibold text-teal-700 hover:underline">Forgot password?</button>
+          </div>
+          <div class="relative">
+            <input id="login-password" type="password" autocomplete="current-password" required
+                   placeholder="Enter your password"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-3 pr-12 text-slate-900 placeholder:text-slate-400 transition" />
+            <button type="button" id="toggle-pw-btn" aria-label="Show password"
+                    class="absolute right-2 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-semibold text-slate-500 hover:text-slate-800">
+              Show
+            </button>
+          </div>
+        </div>
+        <button id="login-submit-btn" type="submit"
+                class="w-full rounded-xl bg-teal-700 hover:bg-teal-800 active:scale-[0.98] text-white font-semibold py-3 text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <span id="login-submit-label">Sign In</span>
+          <span id="login-spinner" class="hidden w-4 h-4 rounded-full border-2 border-white/30 border-t-white animate-spin"></span>
+        </button>
+      </form>
+
+      <div class="relative my-5">
+        <div class="absolute inset-0 flex items-center"><div class="w-full border-t border-slate-200"></div></div>
+        <div class="relative flex justify-center text-[11px] font-medium uppercase tracking-wider text-slate-400">
+          <span class="bg-white px-2.5">or</span>
+        </div>
+      </div>
+
+      <button id="google-signin-btn" type="button"
+              class="w-full rounded-xl border border-slate-200 bg-white hover:bg-slate-50 active:scale-[0.98] py-2.5 px-4 text-sm font-semibold text-slate-700 transition flex items-center justify-center gap-2.5 shadow-sm">
+        <svg class="w-4 h-4" viewBox="0 0 24 24" aria-hidden="true">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+        Continue with Google
+      </button>
+
+      <p class="text-[11px] text-slate-400 text-center mt-5 leading-relaxed">
+        Restricted to Edward &amp; Maria's authorized Firebase accounts.<br/>
+        Protected by Firebase Auth &amp; Firestore Security Rules.
+      </p>
+    </div>
+  </div>
+
+  <!-- ===================== ACCESS DENIED SCREEN ===================== -->
+  <div id="denied-screen" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-[#f2f8f7] p-5">
+    <div class="w-full max-w-[390px] app-card p-7 text-center fade-up">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-50 flex items-center justify-center text-2xl mb-4">🔒</div>
+      <h2 class="text-xl font-bold text-slate-900">Access Restricted</h2>
+      <p class="text-sm text-slate-600 mt-2 leading-relaxed">
+        This budget is private to Edward &amp; Maria. Your account
+        <span id="denied-email" class="font-semibold text-slate-900 break-all"></span>
+        does not have permission to read <code class="text-xs bg-slate-100 px-1.5 py-0.5 rounded">shared/ours_v2</code>.
+      </p>
+      <p class="text-[11px] text-slate-400 mt-3 leading-relaxed">
+        If you are Edward or Maria, make sure your email is listed in Firestore Security Rules for this project.
+      </p>
+      <button id="denied-signout-btn" type="button"
+              class="mt-5 w-full rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-semibold py-3 text-sm transition">
+        Sign Out
+      </button>
+    </div>
+  </div>
+
+  <!-- ===================== MAIN APP SHELL ===================== -->
+  <div id="app-shell" class="hidden min-h-dvh">
+
+    <!-- Sticky Glass Header + 3-Tab Switcher -->
+    <header class="sticky top-0 z-30 glass-header">
+      <div class="max-w-[520px] mx-auto px-4 pb-3">
+        <!-- Top Row -->
+        <div class="flex items-center justify-between gap-2 mb-3">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <img src="./icon-180.png" alt="Ours" class="w-8 h-8 rounded-[9px] shadow-sm shrink-0" />
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <h1 class="text-base font-extrabold tracking-tight text-slate-900 leading-none">Ours</h1>
+                <span id="header-month-label" class="text-[11px] font-semibold px-2 py-0.5 rounded-full theme-soft tabular">Dec 2026</span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-1">
+                <span id="sync-dot" class="w-2 h-2 rounded-full bg-amber-500"></span>
+                <span id="sync-label" class="text-[11px] font-medium text-slate-500">Connecting…</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="rate-chip-btn" type="button" title="Edit USD/LBP rate"
+                    class="px-2.5 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200/80 text-[11px] font-semibold text-slate-700 tabular transition">
+              $1 = <span id="header-rate-val">89,500</span>
+            </button>
+            <button id="settings-btn" type="button" aria-label="Settings and Account"
+                    class="w-9 h-9 rounded-xl bg-slate-100 hover:bg-slate-200/80 flex items-center justify-center text-slate-700 transition">
+              <svg class="w-[18px] h-[18px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3-Tab Switcher -->
+        <nav aria-label="Budget views" class="relative grid grid-cols-3 bg-slate-200/70 p-1 rounded-2xl">
+          <div id="tab-indicator" class="tab-pill absolute top-1 bottom-1 left-1 w-[calc((100%-8px)/3)] rounded-xl shadow-sm"></div>
+          <button type="button" data-tab="edward"
+                  class="tab-btn relative z-10 py-2 text-xs font-bold tracking-tight rounded-xl transition-colors text-white">
+            Edward
+          </button>
+          <button type="button" data-tab="maria"
+                  class="tab-btn relative z-10 py-2 text-xs font-bold tracking-tight rounded-xl transition-colors text-slate-600">
+            Maria
+          </button>
+          <button type="button" data-tab="ours"
+                  class="tab-btn relative z-10 py-2 text-xs font-bold tracking-tight rounded-xl transition-colors text-slate-600">
+            Ours
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <!-- Main Scrollable Content -->
+    <main class="max-w-[520px] mx-auto px-4 pt-4 safe-bottom-pad space-y-4">
+      <div id="tab-content" class="space-y-4"></div>
+    </main>
+
+    <!-- Floating Action Button (+) -->
+    <button id="fab-add-btn" type="button" aria-label="Add Entry" class="fab-btn flex items-center justify-center">
+      <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+      </svg>
+    </button>
+  </div>
+
+  <!-- ===================== ADD ENTRY BOTTOM SHEET ===================== -->
+  <div id="entry-modal" class="sheet-backdrop fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel w-full sm:max-w-[440px] bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[92dvh] overflow-y-auto px-5 pt-3">
+      <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-3 sm:hidden"></div>
+      <div class="flex items-center justify-between mb-4">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Add Entry</h2>
+          <p class="text-xs text-slate-500">Syncs live to both iPhones</p>
+        </div>
+        <button type="button" data-close="entry-modal" aria-label="Close"
+                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-lg leading-none">
+          ×
+        </button>
+      </div>
+
+      <form id="entry-form" class="space-y-4" novalidate>
+        <!-- Owner Toggle -->
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1.5">Who</label>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="button" data-owner="edward"
+                    class="owner-btn py-2.5 rounded-xl text-xs font-bold border transition">
+              Edward (Mine)
+            </button>
+            <button type="button" data-owner="maria"
+                    class="owner-btn py-2.5 rounded-xl text-xs font-bold border transition">
+              Maria (Yours)
+            </button>
+          </div>
+        </div>
+
+        <!-- Type Selector -->
+        <div>
+          <label for="entry-type" class="block text-xs font-semibold text-slate-600 mb-1.5">Type</label>
+          <select id="entry-type"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 font-semibold transition">
+            <option value="expense">💸 Expense</option>
+            <option value="income">💵 Paycheck / Bonus</option>
+            <option value="personal_saving">🏦 Personal Saving</option>
+            <option value="shared_deposit">🎯 Shared Goal Deposit</option>
+          </select>
+        </div>
+
+        <!-- Dynamic Category Selector -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="entry-category" class="block text-xs font-semibold text-slate-600">Category</label>
+            <span id="entry-cat-hint" class="text-[11px] font-medium text-slate-400"></span>
+          </div>
+          <select id="entry-category"
+                  class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 font-semibold transition">
+          </select>
+        </div>
+
+        <!-- Dual Currency Amount Input -->
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label for="entry-amount" class="block text-xs font-semibold text-slate-600">Amount</label>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5">
+              <button type="button" data-currency="USD"
+                      class="cur-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition">USD ($)</button>
+              <button type="button" data-currency="LBP"
+                      class="cur-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition">LBP</button>
+            </div>
+          </div>
+          <div class="relative">
+            <span id="entry-currency-prefix" class="absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400">$</span>
+            <input id="entry-amount" type="number" inputmode="decimal" step="any" min="0.01" required
+                   placeholder="0.00"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-10 pr-4 py-3 text-2xl font-extrabold text-slate-900 tabular placeholder:text-slate-300 transition" />
+          </div>
+          <div class="flex items-center justify-between mt-1.5 px-1">
+            <span id="entry-conversion-preview" class="text-xs font-semibold text-slate-500 tabular">≈ 0 LBP</span>
+            <span id="entry-rate-hint" class="text-[11px] text-slate-400 tabular">Rate: 89,500 LBP/$1</span>
+          </div>
+        </div>
+
+        <!-- Note & Date -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="entry-note" class="block text-xs font-semibold text-slate-600 mb-1.5">Note <span class="font-normal text-slate-400">(optional)</span></label>
+            <input id="entry-note" type="text" maxlength="80" placeholder="e.g. Coffee, Payment B"
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 placeholder:text-slate-400 transition" />
+          </div>
+          <div>
+            <label for="entry-date" class="block text-xs font-semibold text-slate-600 mb-1.5">Date</label>
+            <input id="entry-date" type="date" required
+                   class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 tabular transition" />
+          </div>
+        </div>
+
+        <p id="entry-error" class="hidden text-xs font-semibold text-rose-600 bg-rose-50 border border-rose-200 rounded-xl px-3 py-2"></p>
+
+        <button type="submit" class="theme-btn w-full rounded-2xl py-3.5 text-sm font-bold shadow-sm">
+          Save Entry
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== SETTINGS & ACCOUNT MODAL ===================== -->
+  <div id="settings-modal" class="sheet-backdrop fixed inset-0 z-50 bg-slate-900/45 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel w-full sm:max-w-[440px] bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl max-h-[92dvh] overflow-y-auto px-5 pt-3 space-y-4">
+      <div class="w-10 h-1 rounded-full bg-slate-300 mx-auto mb-1 sm:hidden"></div>
+      <div class="flex items-center justify-between">
+        <h2 class="text-lg font-extrabold text-slate-900">Settings &amp; Account</h2>
+        <button type="button" data-close="settings-modal" aria-label="Close"
+                class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 text-lg leading-none">
+          ×
+        </button>
+      </div>
+
+      <!-- Account Info -->
+      <div class="rounded-2xl bg-slate-50 border border-slate-200/80 p-3.5 flex items-center justify-between gap-3">
+        <div class="min-w-0">
+          <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">Signed in</p>
+          <p id="settings-user-email" class="text-sm font-bold text-slate-900 truncate"></p>
+        </div>
+        <button id="signout-btn" type="button"
+                class="shrink-0 px-3 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 hover:border-rose-200 hover:text-rose-700 text-xs font-bold text-slate-700 transition">
+          Sign Out
+        </button>
+      </div>
+
+      <!-- Exchange Rate -->
+      <div class="space-y-2">
+        <label for="settings-rate-input" class="block text-xs font-bold text-slate-700">USD / LBP Exchange Rate</label>
+        <div class="flex gap-2">
+          <input id="settings-rate-input" type="number" inputmode="numeric" step="100" min="1"
+                 class="flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-slate-900 font-bold tabular" />
+          <button id="save-rate-btn" type="button" class="theme-btn px-4 rounded-xl text-xs font-bold">
+            Update
+          </button>
+        </div>
+        <p class="text-[11px] text-slate-400">Default: 89,500 LBP per $1. Syncs to both phones.</p>
+      </div>
+
+      <!-- Edward Installments Editor -->
+      <div class="space-y-2 pt-2 border-t border-slate-100">
+        <p class="text-xs font-bold text-slate-700">Edward's Installments Countdown</p>
+        <div id="settings-installments-list" class="space-y-2"></div>
+        <button id="save-installments-btn" type="button"
+                class="w-full py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-800 transition">
+          Save Installment Changes
+        </button>
+      </div>
+
+      <!-- Monthly Reset -->
+      <div class="space-y-2 pt-2 border-t border-slate-100">
+        <p class="text-xs font-bold text-slate-700">Payday Workflow</p>
+        <button id="open-reset-btn" type="button"
+                class="w-full py-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-900 text-xs font-bold transition">
+          🔄 Reset Monthly Activity to $0.00
+        </button>
+        <p class="text-[11px] text-slate-400 leading-relaxed">
+          Starts a fresh month with $0.00 Remaining Spending until new paychecks are logged. Long-term Shared Goals are preserved by default.
+        </p>
+      </div>
+
+      <!-- Export -->
+      <div class="pt-2 border-t border-slate-100">
+        <button id="export-json-btn" type="button"
+                class="w-full py-2.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-xs font-bold text-slate-700 transition">
+          ↓ Export JSON Backup
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== RESET MONTH MODAL ===================== -->
+  <div id="reset-modal" class="sheet-backdrop fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel w-full sm:max-w-[410px] bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl px-5 pt-4 space-y-4">
+      <div class="flex items-start justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Reset Monthly Activity?</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Resets Income, Expenses, Personal Savings bars &amp; Remaining Spending to <strong>$0.00</strong>.</p>
+        </div>
+        <button type="button" data-close="reset-modal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 text-lg leading-none">×</button>
+      </div>
+
+      <div class="space-y-2.5 text-xs text-slate-700">
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
+          <input id="reset-keep-goals" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-teal-700" />
+          <span>
+            <strong class="block text-slate-900">Keep all 5 Shared Goal balances</strong>
+            Folds this month's deposits into each bucket's saved total before clearing the list.
+          </span>
+        </label>
+        <label class="flex items-start gap-2.5 p-3 rounded-xl bg-slate-50 border border-slate-200/80 cursor-pointer">
+          <input id="reset-advance-month" type="checkbox" checked class="mt-0.5 w-4 h-4 accent-teal-700" />
+          <span>
+            <strong class="block text-slate-900">Advance month &amp; Edward's countdowns</strong>
+            Steps forward 1 month, ticks down Payment A/B/C, and scales Edward's savings target ($100 → $250 → $450).
+          </span>
+        </label>
+      </div>
+
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" data-close="reset-modal"
+                class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+          Cancel
+        </button>
+        <button id="confirm-reset-btn" type="button"
+                class="py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white shadow-sm">
+          Reset to $0.00
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== EDIT GOAL BASE BALANCE MODAL ===================== -->
+  <div id="goal-modal" class="sheet-backdrop fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel w-full sm:max-w-[390px] bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl px-5 pt-4 space-y-4">
+      <div class="flex items-center justify-between">
+        <h2 id="goal-modal-title" class="text-lg font-extrabold text-slate-900">Edit Goal</h2>
+        <button type="button" data-close="goal-modal" class="w-8 h-8 rounded-full bg-slate-100 text-slate-600 text-lg leading-none">×</button>
+      </div>
+      <form id="goal-form" class="space-y-3.5">
+        <input id="goal-edit-id" type="hidden" />
+        <div>
+          <label for="goal-edit-base" class="block text-xs font-semibold text-slate-600 mb-1.5">Saved Before This Month (USD)</label>
+          <input id="goal-edit-base" type="number" inputmode="decimal" step="0.01" min="0" required
+                 class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-lg font-bold tabular text-slate-900" />
+          <p class="text-[11px] text-slate-400 mt-1">Monthly deposits logged in Activity are added on top automatically.</p>
+        </div>
+        <div>
+          <label for="goal-edit-target" class="block text-xs font-semibold text-slate-600 mb-1.5">Goal Target (USD)</label>
+          <input id="goal-edit-target" type="number" inputmode="decimal" step="1" min="1" required
+                 class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-lg font-bold tabular text-slate-900" />
+        </div>
+        <button type="submit" class="theme-btn w-full rounded-xl py-3 text-sm font-bold">Save Goal</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== DELETE CONFIRM MODAL ===================== -->
+  <div id="delete-modal" class="sheet-backdrop fixed inset-0 z-[60] bg-slate-900/55 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4">
+    <div class="sheet-panel w-full sm:max-w-[380px] bg-white rounded-t-[28px] sm:rounded-[28px] shadow-2xl px-5 pt-4 space-y-3.5">
+      <h2 class="text-lg font-extrabold text-slate-900">Delete Entry?</h2>
+      <p id="delete-modal-desc" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div class="grid grid-cols-2 gap-2.5 pt-1">
+        <button type="button" data-close="delete-modal" class="py-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">
+          Keep
+        </button>
+        <button id="confirm-delete-btn" type="button" class="py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-xs font-bold text-white">
+          Delete &amp; Roll Back
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== TOAST ===================== -->
+  <div id="toast"
+       class="fixed left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-200"
+       style="bottom: calc(5.75rem + var(--safe-bottom));">
+    <div id="toast-inner" class="px-4 py-2.5 rounded-full bg-slate-900/92 text-white text-xs font-semibold shadow-lg whitespace-nowrap"></div>
+  </div>
+
+  <!-- ===================== APP SCRIPT (Firebase v10.14.1 ES Modules) ===================== -->
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import {
+      getAuth,
+      onAuthStateChanged,
+      setPersistence,
+      browserLocalPersistence,
+      signInWithEmailAndPassword,
+      signInWithPopup,
+      GoogleAuthProvider,
+      sendPasswordResetEmail,
+      signOut
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import {
+      getFirestore,
+      initializeFirestore,
+      persistentLocalCache,
+      persistentSingleTabManager,
+      doc,
+      onSnapshot,
+      setDoc
+    } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. FIREBASE CONFIG (Firestore Sync + Auth Only — Hosted on GitHub Pages)
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyCAwDmqEkI55i5X4BmZ0fgxN9h9lipm60E",
+      authDomain: "ours-budget-dd5ee.firebaseapp.com",
+      projectId: "ours-budget-dd5ee",
+      storageBucket: "ours-budget-dd5ee.firebasestorage.app",
+      messagingSenderId: "357559471911",
+      appId: "1:357559471911:web:c8e95657bdfabc3994e302"
+    };
+
+    const DOC_PATH = ["shared", "ours_v2"];
+    const LOCAL_CACHE_KEY = "ours_budget_cache_v2";
+    const TAB_CACHE_KEY = "ours_budget_active_tab";
+    const DEFAULT_RATE = 89500;
+
+    // Optional defense-in-depth client allowlist (lowercase emails).
+    // Real security MUST be enforced in Firestore Security Rules (see firestore.rules).
+    // Leave [] until you enter Edward & Maria's exact emails so you never lock yourself out.
+    const ALLOWED_EMAILS = [];
+
+    const app = initializeApp(firebaseConfig);
+    const auth = getAuth(app);
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
+
+    let db;
+    try {
+      db = initializeFirestore(app, {
+        localCache: persistentLocalCache({ tabManager: persistentSingleTabManager() })
+      });
+    } catch {
+      db = getFirestore(app);
+    }
+    const budgetDocRef = doc(db, DOC_PATH[0], DOC_PATH[1]);
+
+    // =========================================================================
+    // 2. CONSTANTS & CATEGORIES (Strict Type -> Category Filtering)
+    // =========================================================================
+    const THEME_META = {
+      edward: { color: "#14532d", label: "Edward" },
+      maria:  { color: "#6b21a8", label: "Maria" },
+      ours:   { color: "#0f766e", label: "Ours" }
+    };
+
+    const TX_TYPES = {
+      expense:         { label: "Expense",             emoji: "💸" },
+      income:          { label: "Paycheck / Bonus",    emoji: "💵" },
+      personal_saving: { label: "Personal Saving",     emoji: "🏦" },
+      shared_deposit:  { label: "Shared Goal Deposit", emoji: "🎯" }
+    };
+
+    const CATEGORIES_BY_TYPE = {
+      expense: [
+        { id: "food",        label: "Food & Coffee",        emoji: "🍔", color: "#ea580c" },
+        { id: "fun",         label: "Fun / Personal",       emoji: "🎉", color: "#ec4899" },
+        { id: "bills",       label: "Bills / Subs",         emoji: "🧾", color: "#475569" },
+        { id: "installment", label: "Installment",          emoji: "💳", color: "#dc2626" },
+        { id: "fuel",        label: "Fuel",                 emoji: "⛽", color: "#d97706" },
+        { id: "hair",        label: "Hair / Personal Care", emoji: "💇", color: "#8b5cf6" },
+        { id: "gifts",       label: "Gifts",                emoji: "🎁", color: "#e11d48" }
+      ],
+      income: [
+        { id: "paycheck", label: "Paycheck",      emoji: "💵", color: "#16a34a" },
+        { id: "bonus",    label: "Bonus / Extra", emoji: "✨", color: "#eab308" }
+      ],
+      personal_saving: [
+        { id: "personal_savings", label: "Personal Savings", emoji: "🏦", color: "#0284c7" }
+      ],
+      shared_deposit: [
+        { id: "house",     label: "Our House",        emoji: "🏡", color: "#0f766e" },
+        { id: "travel",    label: "Travel",           emoji: "✈️", color: "#0d9488" },
+        { id: "emergency", label: "Emergency",        emoji: "🛡️", color: "#14b8a6" },
+        { id: "dates",     label: "Dates",            emoji: "🍷", color: "#f43f5e" },
+        { id: "pharmacy",  label: "Pharmacy Opening", emoji: "💊", color: "#06b6d4" }
+      ]
+    };
+
+    const CATEGORY_LOOKUP = {};
+    for (const [type, list] of Object.entries(CATEGORIES_BY_TYPE)) {
+      CATEGORY_LOOKUP[type] = {};
+      for (const item of list) CATEGORY_LOOKUP[type][item.id] = item;
+    }
+
+    const DEFAULT_GOALS = [
+      { id: "house",     name: "Our House",        emoji: "🏡", target: 15000, baseAmount: 0 },
+      { id: "travel",    name: "Travel",           emoji: "✈️", target: 3000,  baseAmount: 0 },
+      { id: "emergency", name: "Emergency",        emoji: "🛡️", target: 5000,  baseAmount: 0 },
+      { id: "dates",     name: "Dates",            emoji: "🍷", target: 1000,  baseAmount: 0 },
+      { id: "pharmacy",  name: "Pharmacy Opening", emoji: "💊", target: 25000, baseAmount: 0 }
+    ];
+
+    // =========================================================================
+    // 3. STATE & HELPERS
+    // =========================================================================
+    let currentUser = null;
+    let unsubscribeSnapshot = null;
+    let activeTab = ["edward", "maria", "ours"].includes(localStorage.getItem(TAB_CACHE_KEY))
+      ? localStorage.getItem(TAB_CACHE_KEY)
+      : "edward";
+    let oursActivityFilter = "shared"; // "shared" | "all"
+    let entryOwner = "edward";
+    let entryCurrency = "USD";
+    let pendingDeleteId = null;
+    let donutChart = null;
+    let syncMode = "connecting"; // "live" | "offline" | "connecting"
+    let toastTimer = null;
+
+    function round2(n) {
+      return Math.round((Number(n) + Number.EPSILON) * 100) / 100;
+    }
+
+    function currentMonthKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function todayISO() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    }
+
+    function formatMonthLabel(ym) {
+      const [y, m] = String(ym || currentMonthKey()).split("-").map(Number);
+      const d = new Date(y, (m || 1) - 1, 1);
+      return d.toLocaleDateString("en-US", { month: "short", year: "numeric" });
+    }
+
+    function advanceMonthKey(ym, delta = 1) {
+      const [y, m] = String(ym || currentMonthKey()).split("-").map(Number);
+      const d = new Date(y, (m || 1) - 1 + delta, 1);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+    }
+
+    function monthsDiff(fromYM, toYM) {
+      const [fy, fm] = String(fromYM).split("-").map(Number);
+      const [ty, tm] = String(toYM).split("-").map(Number);
+      return (ty - fy) * 12 + (tm - fm);
+    }
+
+    function formatUSD(amount) {
+      const num = round2(Number(amount) || 0);
+      const sign = num < 0 ? "-" : "";
+      return `${sign}$${Math.abs(num).toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+    }
+
+    function formatUSDCompact(amount) {
+      const num = Number(amount) || 0;
+      return num % 1 === 0
+        ? `$${num.toLocaleString("en-US")}`
+        : formatUSD(num);
+    }
+
+    function formatLBP(amount) {
+      const num = Math.round(Number(amount) || 0);
+      return `${num.toLocaleString("en-US")} LBP`;
+    }
+
+    function formatShortDate(iso) {
+      if (!iso) return "";
+      const [y, m, d] = iso.split("-").map(Number);
+      const dt = new Date(y, (m || 1) - 1, d || 1);
+      return dt.toLocaleDateString("en-US", { month: "short", day: "numeric" });
+    }
+
+    function escapeHTML(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function defaultState() {
+      return {
+        version: 2,
+        exchangeRate: DEFAULT_RATE,
+        activeMonth: currentMonthKey(),
+        edward: {
+          baseIncome: 1300,
+          fixedSubs: 32.5,
+          foyerShare: 100,
+          oursShare: 100,
+          savingsMonth: 1,
+          archivedSavings: 0,
+          installments: [
+            { id: "pay_a", name: "Payment A", amount: 200, monthsLeft: 1, endMonth: null },
+            { id: "pay_b", name: "Payment B", amount: 300, monthsLeft: 4, endMonth: null },
+            { id: "pay_c", name: "Payment C", amount: 172, monthsLeft: null, endMonth: "2027-12" }
+          ]
+        },
+        maria: {
+          baseIncome: 1000,
+          fixedBills: 280,
+          oursShare: 100,
+          savingsTarget: 200,
+          archivedSavings: 0
+        },
+        sharedGoals: DEFAULT_GOALS.map(g => ({ ...g })),
+        transactions: [],
+        updatedAt: null,
+        updatedBy: null
+      };
+    }
+
+    function normalizeState(raw) {
+      const def = defaultState();
+      if (!raw || typeof raw !== "object") return def;
+
+      const rate = Number(raw.exchangeRate);
+      def.exchangeRate = Number.isFinite(rate) && rate > 0 ? rate : DEFAULT_RATE;
+      def.activeMonth = typeof raw.activeMonth === "string" && /^\d{4}-\d{2}$/.test(raw.activeMonth)
+        ? raw.activeMonth
+        : def.activeMonth;
+
+      if (raw.edward && typeof raw.edward === "object") {
+        def.edward.baseIncome = Number(raw.edward.baseIncome) || 1300;
+        def.edward.fixedSubs = Number(raw.edward.fixedSubs ?? 32.5);
+        def.edward.foyerShare = Number(raw.edward.foyerShare ?? 100);
+        def.edward.oursShare = Number(raw.edward.oursShare ?? 100);
+        def.edward.savingsMonth = Math.max(1, Math.round(Number(raw.edward.savingsMonth) || 1));
+        def.edward.archivedSavings = round2(Number(raw.edward.archivedSavings) || 0);
+        if (Array.isArray(raw.edward.installments) && raw.edward.installments.length) {
+          def.edward.installments = raw.edward.installments.map((inst, i) => ({
+            id: String(inst.id || `pay_${i}`),
+            name: String(inst.name || `Payment ${i + 1}`),
+            amount: round2(Number(inst.amount) || 0),
+            monthsLeft: inst.endMonth ? null : Math.max(0, Math.round(Number(inst.monthsLeft ?? 0))),
+            endMonth: inst.endMonth ? String(inst.endMonth) : null
+          }));
+        }
+      }
+
+      if (raw.maria && typeof raw.maria === "object") {
+        def.maria.baseIncome = Number(raw.maria.baseIncome) || 1000;
+        def.maria.fixedBills = Number(raw.maria.fixedBills ?? 280);
+        def.maria.oursShare = Number(raw.maria.oursShare ?? 100);
+        def.maria.savingsTarget = Number(raw.maria.savingsTarget ?? 200);
+        def.maria.archivedSavings = round2(Number(raw.maria.archivedSavings) || 0);
+      }
+
+      if (Array.isArray(raw.sharedGoals) && raw.sharedGoals.length) {
+        def.sharedGoals = DEFAULT_GOALS.map(dg => {
+          const found = raw.sharedGoals.find(g => g && g.id === dg.id);
+          return found
+            ? {
+                ...dg,
+                target: Math.max(1, Number(found.target) || dg.target),
+                baseAmount: round2(Math.max(0, Number(found.baseAmount) || 0))
+              }
+            : { ...dg };
+        });
+      }
+
+      if (Array.isArray(raw.transactions)) {
+        def.transactions = raw.transactions
+          .filter(tx => tx && tx.id && TX_TYPES[tx.type] && CATEGORY_LOOKUP[tx.type]?.[tx.category])
+          .map(tx => ({
+            id: String(tx.id),
+            owner: tx.owner === "maria" ? "maria" : "edward",
+            type: tx.type,
+            category: tx.category,
+            currency: tx.currency === "LBP" ? "LBP" : "USD",
+            originalAmount: Number(tx.originalAmount) || 0,
+            rateUsed: Number(tx.rateUsed) || def.exchangeRate,
+            usdAmount: round2(Number(tx.usdAmount) || 0),
+            note: String(tx.note || ""),
+            date: String(tx.date || todayISO()),
+            createdAt: String(tx.createdAt || new Date().toISOString())
+          }))
+          .sort((a, b) => (b.date + b.createdAt).localeCompare(a.date + a.createdAt));
+      }
+
+      def.updatedAt = raw.updatedAt || null;
+      def.updatedBy = raw.updatedBy || null;
+      return def;
+    }
+
+    function loadLocalCache() {
+      try {
+        const s = localStorage.getItem(LOCAL_CACHE_KEY);
+        return s ? normalizeState(JSON.parse(s)) : defaultState();
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveLocalCache(st) {
+      try {
+        localStorage.setItem(LOCAL_CACHE_KEY, JSON.stringify(st));
+      } catch {
+        // Ignore storage quota issues
+      }
+    }
+
+    let state = loadLocalCache();
+
+    // Auto-scaling Edward savings target: $100 (Mo 1) -> $250 (Mo 2-4) -> $450 (Mo 5+)
+    function getEdwardSavingsTarget(monthNum) {
+      if (monthNum <= 1) return 100;
+      if (monthNum <= 4) return 250;
+      return 450;
+    }
+
+    function getEdwardSavingsPhaseLabel(monthNum) {
+      if (monthNum <= 1) return "Month 1";
+      if (monthNum <= 4) return `Month ${monthNum} (Mo 2–4)`;
+      return `Month ${monthNum} (Mo 5+)`;
+    }
+
+    function getInstallmentMonthsLeft(inst) {
+      if (inst.endMonth) return Math.max(0, monthsDiff(state.activeMonth, inst.endMonth));
+      return Math.max(0, Number(inst.monthsLeft) || 0);
+    }
+
+    function computePersonStats(owner) {
+      const txs = state.transactions.filter(t => t.owner === owner);
+      let income = 0, expenses = 0, personalSavings = 0, sharedDeposits = 0;
+      const expenseByCat = {};
+
+      for (const tx of txs) {
+        if (tx.type === "income") {
+          income += tx.usdAmount;
+        } else if (tx.type === "expense") {
+          expenses += tx.usdAmount;
+          expenseByCat[tx.category] = round2((expenseByCat[tx.category] || 0) + tx.usdAmount);
+        } else if (tx.type === "personal_saving") {
+          personalSavings += tx.usdAmount;
+        } else if (tx.type === "shared_deposit") {
+          sharedDeposits += tx.usdAmount;
+        }
+      }
+
+      income = round2(income);
+      expenses = round2(expenses);
+      personalSavings = round2(personalSavings);
+      sharedDeposits = round2(sharedDeposits);
+      // Payday-start: starts at $0.00 until paychecks are logged!
+      const remaining = round2(income - expenses - personalSavings - sharedDeposits);
+
+      return { txs, income, expenses, personalSavings, sharedDeposits, remaining, expenseByCat };
+    }
+
+    function computeSharedStats() {
+      const depositTxs = state.transactions.filter(t => t.type === "shared_deposit");
+      const edwardMonthly = round2(depositTxs.filter(t => t.owner === "edward").reduce((s, t) => s + t.usdAmount, 0));
+      const mariaMonthly = round2(depositTxs.filter(t => t.owner === "maria").reduce((s, t) => s + t.usdAmount, 0));
+      const totalMonthly = round2(edwardMonthly + mariaMonthly);
+
+      const goals = state.sharedGoals.map(g => {
+        const monthlyAdded = round2(depositTxs.filter(t => t.category === g.id).reduce((s, t) => s + t.usdAmount, 0));
+        const totalSaved = round2((g.baseAmount || 0) + monthlyAdded);
+        const pct = Math.min(100, (totalSaved / g.target) * 100);
+        return { ...g, monthlyAdded, totalSaved, pct };
+      });
+
+      const totalSavedAll = round2(goals.reduce((s, g) => s + g.totalSaved, 0));
+      const totalTargetAll = round2(goals.reduce((s, g) => s + g.target, 0));
+      return { depositTxs, edwardMonthly, mariaMonthly, totalMonthly, goals, totalSavedAll, totalTargetAll };
+    }
+
+    // =========================================================================
+    // 4. UI FEEDBACK & SYNC STATUS
+    // =========================================================================
+    function showToast(msg) {
+      const toast = document.getElementById("toast");
+      const inner = document.getElementById("toast-inner");
+      inner.textContent = msg;
+      toast.classList.remove("opacity-0", "translate-y-2");
+      toast.classList.add("opacity-100", "translate-y-0");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        toast.classList.add("opacity-0", "translate-y-2");
+        toast.classList.remove("opacity-100", "translate-y-0");
+      }, 2400);
+    }
+
+    function setSyncStatus(mode, labelText) {
+      syncMode = mode;
+      const dot = document.getElementById("sync-dot");
+      const label = document.getElementById("sync-label");
+      if (mode === "live") {
+        dot.className = "w-2 h-2 rounded-full bg-emerald-500 dot-pulse";
+        label.textContent = labelText || "Live · Firestore";
+      } else if (mode === "offline") {
+        dot.className = "w-2 h-2 rounded-full bg-amber-500";
+        label.textContent = labelText || "Offline · Local";
+      } else {
+        dot.className = "w-2 h-2 rounded-full bg-slate-400 animate-pulse";
+        label.textContent = labelText || "Connecting…";
+      }
+    }
+
+    window.addEventListener("online", () => {
+      if (currentUser) setSyncStatus("connecting", "Reconnecting…");
+    });
+    window.addEventListener("offline", () => {
+      setSyncStatus("offline", "Offline · Local");
+    });
+
+    async function persistState(nextState, toastMessage) {
+      nextState.updatedAt = new Date().toISOString();
+      nextState.updatedBy = currentUser?.email || "unknown";
+      state = normalizeState(nextState);
+      saveLocalCache(state);
+      render();
+
+      if (!currentUser) return;
+      try {
+        await setDoc(budgetDocRef, JSON.parse(JSON.stringify(state)));
+        if (navigator.onLine) setSyncStatus("live", "Live · Firestore");
+        if (toastMessage) showToast(toastMessage);
+      } catch (err) {
+        if (err?.code === "permission-denied") {
+          showAccessDenied(currentUser.email);
+          return;
+        }
+        setSyncStatus("offline", "Offline · Queued");
+        showToast(toastMessage ? `${toastMessage} (saved locally)` : "Saved locally — offline");
+      }
+    }
+
+    // =========================================================================
+    // 5. THEME & NAVIGATION
+    // =========================================================================
+    function applyTheme(tab) {
+      document.body.setAttribute("data-theme", tab);
+      document.getElementById("theme-color-meta").setAttribute("content", THEME_META[tab].color);
+
+      const idx = tab === "edward" ? 0 : tab === "maria" ? 1 : 2;
+      document.getElementById("tab-indicator").style.transform = `translateX(${idx * 100}%)`;
+
+      document.querySelectorAll(".tab-btn").forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.classList.toggle("text-white", isActive);
+        btn.classList.toggle("text-slate-600", !isActive);
+      });
+    }
+
+    function switchTab(tab) {
+      activeTab = tab;
+      localStorage.setItem(TAB_CACHE_KEY, tab);
+      applyTheme(tab);
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    document.querySelectorAll(".tab-btn").forEach(btn => {
+      btn.addEventListener("click", () => switchTab(btn.dataset.tab));
+    });
+
+    // =========================================================================
+    // 6. CHART.JS DONUT BREAKDOWN
+    // =========================================================================
+    function destroyDonut() {
+      if (donutChart) {
+        donutChart.destroy();
+        donutChart = null;
+      }
+    }
+
+    function renderPersonDonut(owner, stats) {
+      const canvas = document.getElementById("person-donut");
+      const legend = document.getElementById("donut-legend");
+      const badge = document.getElementById("donut-mode-badge");
+      if (!canvas || !legend) return;
+
+      destroyDonut();
+
+      const hasActuals = stats.expenses > 0 || stats.personalSavings > 0 || stats.sharedDeposits > 0;
+      let labels = [], values = [], colors = [];
+
+      if (hasActuals) {
+        badge.textContent = "Actual";
+        badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full theme-soft";
+
+        for (const [catId, val] of Object.entries(stats.expenseByCat)) {
+          const cat = CATEGORY_LOOKUP.expense[catId];
+          if (val > 0 && cat) {
+            labels.push(`${cat.emoji} ${cat.label}`);
+            values.push(val);
+            colors.push(cat.color);
+          }
+        }
+        if (stats.personalSavings > 0) {
+          labels.push("🏦 Personal Savings");
+          values.push(stats.personalSavings);
+          colors.push(owner === "edward" ? "#166534" : "#7e22ce");
+        }
+        if (stats.sharedDeposits > 0) {
+          labels.push("🎯 Shared Pool");
+          values.push(stats.sharedDeposits);
+          colors.push("#0d9488");
+        }
+        if (stats.remaining > 0) {
+          labels.push("💵 Remaining");
+          values.push(stats.remaining);
+          colors.push("#cbd5e1");
+        }
+      } else {
+        badge.textContent = "Planned Split";
+        badge.className = "text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-slate-100 text-slate-500";
+
+        if (owner === "edward") {
+          const instTotal = state.edward.installments
+            .filter(i => getInstallmentMonthsLeft(i) > 0)
+            .reduce((s, i) => s + i.amount, 0);
+          const fixedTotal = round2(state.edward.fixedSubs + state.edward.foyerShare);
+          const savTarget = getEdwardSavingsTarget(state.edward.savingsMonth);
+          const oursShare = state.edward.oursShare;
+          const flex = Math.max(0, round2(state.edward.baseIncome - instTotal - fixedTotal - savTarget - oursShare));
+
+          labels = ["💳 Installments", "🧾 Subs + Foyer", "🏦 Savings Goal", "🎯 Ours Share"];
+          values = [instTotal, fixedTotal, savTarget, oursShare];
+          colors = ["#dc2626", "#64748b", "#166534", "#0d9488"];
+          if (flex > 0) {
+            labels.push("✨ Flex Spending");
+            values.push(flex);
+            colors.push("#cbd5e1");
+          }
+        } else {
+          const fixed = state.maria.fixedBills;
+          const sav = state.maria.savingsTarget;
+          const oursShare = state.maria.oursShare;
+          const flex = Math.max(0, round2(state.maria.baseIncome - fixed - sav - oursShare));
+
+          labels = ["🧾 Fixed Bills", "🏦 Savings Goal", "🎯 Ours Share"];
+          values = [fixed, sav, oursShare];
+          colors = ["#64748b", "#7e22ce", "#0d9488"];
+          if (flex > 0) {
+            labels.push("✨ Flex Spending");
+            values.push(flex);
+            colors.push("#cbd5e1");
+          }
+        }
+      }
+
+      const total = values.reduce((a, b) => a + b, 0) || 1;
+      donutChart = new Chart(canvas, {
+        type: "doughnut",
+        data: {
+          labels,
+          datasets: [{
+            data: values,
+            backgroundColor: colors,
+            borderColor: "#ffffff",
+            borderWidth: 2,
+            hoverOffset: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          cutout: "68%",
+          animation: { duration: 380 },
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              callbacks: {
+                label: (ctx) => {
+                  const v = ctx.parsed || 0;
+                  const p = Math.round((v / total) * 100);
+                  return ` ${formatUSD(v)} (${p}%)`;
+                }
+              }
+            }
+          }
+        }
+      });
+
+      legend.innerHTML = labels.map((lbl, i) => {
+        const pct = Math.round((values[i] / total) * 100);
+        return `
+          <div class="flex items-center justify-between gap-2 text-xs py-1">
+            <div class="flex items-center gap-2 min-w-0">
+              <span class="w-2.5 h-2.5 rounded-full shrink-0" style="background:${colors[i]}"></span>
+              <span class="text-slate-700 truncate font-medium">${escapeHTML(lbl)}</span>
+            </div>
+            <div class="shrink-0 tabular font-semibold text-slate-900">
+              ${formatUSD(values[i])} <span class="text-[10px] text-slate-400 font-medium">${pct}%</span>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    // =========================================================================
+    // 7. RENDERING VIEWS
+    // =========================================================================
+    function renderActivityRows(txs, showOwnerBadge = false) {
+      if (!txs.length) {
+        return `
+          <div class="text-center py-7 px-4">
+            <div class="text-2xl mb-1.5 opacity-60">✨</div>
+            <p class="text-xs font-semibold text-slate-600">No entries logged yet</p>
+            <p class="text-[11px] text-slate-400 mt-0.5">Tap the + button below to log your first paycheck or expense.</p>
+          </div>`;
+      }
+
+      return `<div class="divide-y divide-slate-100">` + txs.map(tx => {
+        const cat = CATEGORY_LOOKUP[tx.type]?.[tx.category] || { emoji: "📝", label: tx.category };
+        const isIncome = tx.type === "income";
+        const isSaving = tx.type === "personal_saving" || tx.type === "shared_deposit";
+        const amtColor = isIncome ? "text-emerald-700" : isSaving ? "text-teal-700" : "text-slate-900";
+        const sign = isIncome ? "+" : isSaving ? "" : "−";
+        const origLabel = tx.currency === "LBP"
+          ? formatLBP(tx.originalAmount)
+          : formatUSD(tx.originalAmount);
+        const subMeta = tx.currency === "LBP"
+          ? `${origLabel} · ${formatShortDate(tx.date)}`
+          : formatShortDate(tx.date);
+        const ownerChip = showOwnerBadge
+          ? `<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-md ${tx.owner === "edward" ? "bg-green-100 text-green-900" : "bg-purple-100 text-purple-900"}">${tx.owner === "edward" ? "Edward" : "Maria"}</span>`
+          : "";
+
+        return `
+          <div class="flex items-center gap-3 py-3 group">
+            <div class="w-10 h-10 rounded-2xl bg-slate-100/90 flex items-center justify-center text-lg shrink-0">
+              ${cat.emoji}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-1.5">
+                <p class="text-sm font-semibold text-slate-900 truncate">${escapeHTML(cat.label)}</p>
+                ${ownerChip}
+              </div>
+              <p class="text-[11px] text-slate-500 truncate tabular">
+                ${escapeHTML(tx.note ? `${tx.note} · ` : "")}${subMeta}
+              </p>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-sm font-bold tabular ${amtColor}">${sign}${formatUSD(tx.usdAmount)}</p>
+              ${tx.currency === "LBP" ? `<p class="text-[10px] text-slate-400 tabular">USD equiv.</p>` : `<p class="text-[10px] text-slate-400 tabular">${escapeHTML(TX_TYPES[tx.type]?.emoji || "")} ${tx.type === "shared_deposit" ? "Shared" : tx.type === "personal_saving" ? "Saved" : tx.type === "income" ? "Income" : "Spent"}</p>`}
+            </div>
+            <button type="button" data-delete-id="${escapeHTML(tx.id)}" aria-label="Delete entry"
+                    class="w-8 h-8 rounded-xl text-slate-300 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center shrink-0 transition">
+              <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3m-7 0h8" />
+              </svg>
+            </button>
+          </div>`;
+      }).join("") + `</div>`;
+    }
+
+    function commitmentLogged(owner, matchFn) {
+      return state.transactions.some(tx => tx.owner === owner && matchFn(tx));
+    }
+
+    function renderEdwardTab() {
+      const stats = computePersonStats("edward");
+      const savMonth = state.edward.savingsMonth;
+      const savTarget = getEdwardSavingsTarget(savMonth);
+      const savPct = Math.min(100, (stats.personalSavings / savTarget) * 100);
+      const remainingLBP = stats.remaining * state.exchangeRate;
+
+      const installmentsHTML = state.edward.installments.map(inst => {
+        const left = getInstallmentMonthsLeft(inst);
+        const done = left <= 0;
+        const logged = commitmentLogged("edward", t =>
+          t.type === "expense" && t.category === "installment" &&
+          t.note.toLowerCase().includes(inst.name.toLowerCase())
+        );
+        const subLabel = done
+          ? "Paid off!"
+          : inst.endMonth
+            ? `${left} mo left · until ${formatMonthLabel(inst.endMonth)}`
+            : `${left} month${left === 1 ? "" : "s"} left`;
+
+        return `
+          <div class="flex items-center justify-between gap-2 py-2.5 ${done ? "opacity-50" : ""}">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="text-base">💳</span>
+              <div class="min-w-0">
+                <p class="text-sm font-semibold text-slate-900 truncate ${done ? "line-through" : ""}">${escapeHTML(inst.name)}</p>
+                <p class="text-[11px] font-medium ${done ? "text-emerald-700" : "text-slate-500"}">${escapeHTML(subLabel)}</p>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="text-sm font-bold tabular text-slate-900">${formatUSDCompact(inst.amount)}</span>
+              ${done
+                ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">Done</span>`
+                : logged
+                  ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">✓ Logged</span>`
+                  : `<button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "edward", type: "expense", category: "installment", amount: inst.amount, note: inst.name }))}'
+                             class="px-2.5 py-1 rounded-lg theme-soft text-[11px] font-bold hover:opacity-80 transition">Log</button>`
+              }
+            </div>
+          </div>`;
+      }).join("");
+
+      const subsLogged = commitmentLogged("edward", t => t.type === "expense" && t.category === "bills" && t.note.toLowerCase().includes("subs"));
+      const foyerLogged = commitmentLogged("edward", t => t.type === "expense" && t.category === "bills" && t.note.toLowerCase().includes("foyer"));
+      const oursLogged = stats.sharedDeposits >= state.edward.oursShare;
+
+      return `
+        <!-- Hero Remaining Spending Card -->
+        <section class="theme-hero rounded-[26px] p-5 text-white shadow-lg fade-up">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold text-white/75 uppercase tracking-wider">Edward · Remaining Spending</p>
+              <p class="text-[2.25rem] font-extrabold tracking-tight leading-tight tabular mt-1 ${stats.remaining < 0 ? "text-rose-200" : ""}">
+                ${formatUSD(stats.remaining)}
+              </p>
+              <p class="text-xs font-medium text-white/70 tabular mt-0.5">
+                ≈ ${formatLBP(remainingLBP)}
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur text-[11px] font-bold text-white/95 tabular">
+              Base ${formatUSDCompact(state.edward.baseIncome)}/mo
+            </span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 mt-5 pt-4 border-t border-white/15 text-center">
+            <div>
+              <p class="text-[10px] font-medium text-white/65">Income</p>
+              <p class="text-xs font-bold tabular mt-0.5">${formatUSDCompact(stats.income)}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-medium text-white/65">Spent</p>
+              <p class="text-xs font-bold tabular mt-0.5">${formatUSDCompact(stats.expenses)}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-medium text-white/65">Saved</p>
+              <p class="text-xs font-bold tabular mt-0.5">${formatUSDCompact(stats.personalSavings)}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-medium text-white/65">Ours</p>
+              <p class="text-xs font-bold tabular mt-0.5">${formatUSDCompact(stats.sharedDeposits)}</p>
+            </div>
+          </div>
+
+          ${stats.income === 0 ? `
+            <button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "edward", type: "income", category: "paycheck", amount: state.edward.baseIncome, note: "Monthly Paycheck" }))}'
+                    class="mt-4 w-full py-2.5 rounded-xl bg-white text-green-950 hover:bg-green-50 text-xs font-extrabold transition shadow-sm">
+              💵 Payday! Log ${formatUSD(state.edward.baseIncome)} Paycheck
+            </button>` : ""}
+        </section>
+
+        <!-- Edward Personal Savings Target Card (Auto-scaling $100 -> $250 -> $450) -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-start justify-between gap-2 mb-2.5">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-base">🏦</span>
+                <h2 class="text-sm font-bold text-slate-900">Personal Savings Target</h2>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">${escapeHTML(getEdwardSavingsPhaseLabel(savMonth))} · Auto-scales $100 → $250 → $450</p>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" id="ed-month-dec" aria-label="Previous savings month"
+                      class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">−</button>
+              <span class="text-[11px] font-bold px-1.5 tabular text-slate-700">Mo ${savMonth}</span>
+              <button type="button" id="ed-month-inc" aria-label="Next savings month"
+                      class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700">+</button>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between text-xs mb-1.5 tabular">
+            <span class="font-extrabold text-slate-900">${formatUSD(stats.personalSavings)} <span class="font-medium text-slate-400">of ${formatUSD(savTarget)}</span></span>
+            <span class="font-bold theme-text">${Math.round(savPct)}%</span>
+          </div>
+          <div class="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="theme-bar h-full rounded-full" style="width:${savPct}%"></div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-1.5 mt-3 text-[10px] font-semibold text-center">
+            <div class="py-1 rounded-lg ${savMonth === 1 ? "theme-soft" : "bg-slate-50 text-slate-400"}">Mo 1: $100</div>
+            <div class="py-1 rounded-lg ${savMonth >= 2 && savMonth <= 4 ? "theme-soft" : "bg-slate-50 text-slate-400"}">Mo 2–4: $250</div>
+            <div class="py-1 rounded-lg ${savMonth >= 5 ? "theme-soft" : "bg-slate-50 text-slate-400"}">Mo 5+: $450</div>
+          </div>
+
+          <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
+            <span class="text-[11px] text-slate-400 tabular">
+              ${state.edward.archivedSavings > 0 ? `Prior months saved: ${formatUSD(state.edward.archivedSavings)}` : "Resets monthly on payday"}
+            </span>
+            <button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "edward", type: "personal_saving", category: "personal_savings", amount: Math.max(0, round2(savTarget - stats.personalSavings)) || savTarget, note: "Monthly Personal Savings" }))}'
+                    class="px-3 py-1 rounded-lg theme-soft text-[11px] font-bold hover:opacity-80 transition">
+              + Log Saving
+            </button>
+          </div>
+        </section>
+
+        <!-- Installments & Fixed Commitments -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-bold text-slate-900">Installments &amp; Fixed Monthly</h2>
+            <span class="text-[11px] text-slate-400 font-medium">Tap Log to record</span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            ${installmentsHTML}
+            <div class="flex items-center justify-between gap-2 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base">🧾</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900">Fixed Subs / Data</p>
+                  <p class="text-[11px] text-slate-500">Monthly recurring</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold tabular text-slate-900">${formatUSD(state.edward.fixedSubs)}</span>
+                ${subsLogged
+                  ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">✓ Logged</span>`
+                  : `<button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "edward", type: "expense", category: "bills", amount: state.edward.fixedSubs, note: "Fixed Subs / Data" }))}'
+                             class="px-2.5 py-1 rounded-lg theme-soft text-[11px] font-bold">Log</button>`}
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base">🏠</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900">Foyer Share</p>
+                  <p class="text-[11px] text-slate-500">Household share</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold tabular text-slate-900">${formatUSDCompact(state.edward.foyerShare)}</span>
+                ${foyerLogged
+                  ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">✓ Logged</span>`
+                  : `<button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "edward", type: "expense", category: "bills", amount: state.edward.foyerShare, note: "Foyer Share" }))}'
+                             class="px-2.5 py-1 rounded-lg theme-soft text-[11px] font-bold">Log</button>`}
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base">🎯</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900">Ours Pool Share</p>
+                  <p class="text-[11px] text-slate-500">Shared goal deposit</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold tabular text-slate-900">${formatUSDCompact(state.edward.oursShare)}</span>
+                ${oursLogged
+                  ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-teal-50 text-teal-700">✓ Funded</span>`
+                  : `<button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "edward", type: "shared_deposit", category: "house", amount: state.edward.oursShare, note: "Monthly Ours Contribution" }))}'
+                             class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-[11px] font-bold">Deposit</button>`}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Donut Chart Breakdown -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-900">Spending Breakdown</h2>
+            <span id="donut-mode-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full theme-soft">Planned</span>
+          </div>
+          <div class="h-44 relative mb-3">
+            <canvas id="person-donut"></canvas>
+          </div>
+          <div id="donut-legend" class="divide-y divide-slate-100/80"></div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-bold text-slate-900">Recent Activity</h2>
+            <span class="text-[11px] font-medium text-slate-400 tabular">${stats.txs.length} ${stats.txs.length === 1 ? "entry" : "entries"}</span>
+          </div>
+          ${renderActivityRows(stats.txs, false)}
+        </section>
+      `;
+    }
+
+    function renderMariaTab() {
+      const stats = computePersonStats("maria");
+      const savTarget = state.maria.savingsTarget;
+      const savPct = Math.min(100, (stats.personalSavings / savTarget) * 100);
+      const remainingLBP = stats.remaining * state.exchangeRate;
+
+      const fixedLogged = commitmentLogged("maria", t => t.type === "expense" && t.category === "bills" && t.note.toLowerCase().includes("fixed"));
+      const oursLogged = stats.sharedDeposits >= state.maria.oursShare;
+
+      return `
+        <!-- Hero Remaining Spending Card -->
+        <section class="theme-hero rounded-[26px] p-5 text-white shadow-lg fade-up">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold text-white/75 uppercase tracking-wider">Maria · Remaining Spending</p>
+              <p class="text-[2.25rem] font-extrabold tracking-tight leading-tight tabular mt-1 ${stats.remaining < 0 ? "text-rose-200" : ""}">
+                ${formatUSD(stats.remaining)}
+              </p>
+              <p class="text-xs font-medium text-white/70 tabular mt-0.5">
+                ≈ ${formatLBP(remainingLBP)}
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white/15 backdrop-blur text-[11px] font-bold text-white/95 tabular">
+              Base ${formatUSDCompact(state.maria.baseIncome)} + Bonus
+            </span>
+          </div>
+
+          <div class="grid grid-cols-4 gap-2 mt-5 pt-4 border-t border-white/15 text-center">
+            <div>
+              <p class="text-[10px] font-medium text-white/65">Income</p>
+              <p class="text-xs font-bold tabular mt-0.5">${formatUSDCompact(stats.income)}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-medium text-white/65">Spent</p>
+              <p class="text-xs font-bold tabular mt-0.5">${formatUSDCompact(stats.expenses)}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-medium text-white/65">Saved</p>
+              <p class="text-xs font-bold tabular mt-0.5">${formatUSDCompact(stats.personalSavings)}</p>
+            </div>
+            <div>
+              <p class="text-[10px] font-medium text-white/65">Ours</p>
+              <p class="text-xs font-bold tabular mt-0.5">${formatUSDCompact(stats.sharedDeposits)}</p>
+            </div>
+          </div>
+
+          ${stats.income === 0 ? `
+            <button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "maria", type: "income", category: "paycheck", amount: state.maria.baseIncome, note: "Monthly Paycheck" }))}'
+                    class="mt-4 w-full py-2.5 rounded-xl bg-white text-purple-950 hover:bg-purple-50 text-xs font-extrabold transition shadow-sm">
+              💵 Payday! Log ${formatUSD(state.maria.baseIncome)} Paycheck
+            </button>` : ""}
+        </section>
+
+        <!-- Maria Personal Savings Target Card ($200/mo) -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-start justify-between gap-2 mb-2.5">
+            <div>
+              <div class="flex items-center gap-1.5">
+                <span class="text-base">🏦</span>
+                <h2 class="text-sm font-bold text-slate-900">Personal Savings Target</h2>
+              </div>
+              <p class="text-[11px] text-slate-500 mt-0.5">Fixed goal · ${formatUSDCompact(savTarget)}/month</p>
+            </div>
+            <span class="text-xs font-extrabold px-2.5 py-1 rounded-full theme-soft tabular">${Math.round(savPct)}%</span>
+          </div>
+
+          <div class="flex items-baseline justify-between text-xs mb-1.5 tabular">
+            <span class="font-extrabold text-slate-900">${formatUSD(stats.personalSavings)} <span class="font-medium text-slate-400">of ${formatUSD(savTarget)}</span></span>
+            <span class="text-[11px] font-medium text-slate-500">${formatUSD(Math.max(0, round2(savTarget - stats.personalSavings)))} left</span>
+          </div>
+          <div class="h-3 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="theme-bar h-full rounded-full" style="width:${savPct}%"></div>
+          </div>
+
+          <div class="flex items-center justify-between mt-3 pt-2.5 border-t border-slate-100">
+            <span class="text-[11px] text-slate-400 tabular">
+              ${state.maria.archivedSavings > 0 ? `Prior months saved: ${formatUSD(state.maria.archivedSavings)}` : "Resets monthly on payday"}
+            </span>
+            <button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "maria", type: "personal_saving", category: "personal_savings", amount: Math.max(0, round2(savTarget - stats.personalSavings)) || savTarget, note: "Monthly Personal Savings" }))}'
+                    class="px-3 py-1 rounded-lg theme-soft text-[11px] font-bold hover:opacity-80 transition">
+              + Log Saving
+            </button>
+          </div>
+        </section>
+
+        <!-- Monthly Commitments -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-bold text-slate-900">Fixed Monthly Commitments</h2>
+            <span class="text-[11px] text-slate-400 font-medium">Tap Log to record</span>
+          </div>
+          <div class="divide-y divide-slate-100">
+            <div class="flex items-center justify-between gap-2 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base">🧾</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900">Fixed Bills / Subs</p>
+                  <p class="text-[11px] text-slate-500">Foyer, phone, fuel &amp; hair</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold tabular text-slate-900">${formatUSDCompact(state.maria.fixedBills)}</span>
+                ${fixedLogged
+                  ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-emerald-50 text-emerald-700">✓ Logged</span>`
+                  : `<button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "maria", type: "expense", category: "bills", amount: state.maria.fixedBills, note: "Fixed Bills (foyer, phone, fuel, hair)" }))}'
+                             class="px-2.5 py-1 rounded-lg theme-soft text-[11px] font-bold">Log</button>`}
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base">🎯</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900">Ours Pool Share</p>
+                  <p class="text-[11px] text-slate-500">Shared goal deposit</p>
+                </div>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <span class="text-sm font-bold tabular text-slate-900">${formatUSDCompact(state.maria.oursShare)}</span>
+                ${oursLogged
+                  ? `<span class="text-[10px] font-bold px-2 py-1 rounded-lg bg-teal-50 text-teal-700">✓ Funded</span>`
+                  : `<button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "maria", type: "shared_deposit", category: "house", amount: state.maria.oursShare, note: "Monthly Ours Contribution" }))}'
+                             class="px-2.5 py-1 rounded-lg bg-teal-50 text-teal-800 text-[11px] font-bold">Deposit</button>`}
+              </div>
+            </div>
+            <div class="flex items-center justify-between gap-2 py-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <span class="text-base">✨</span>
+                <div class="min-w-0">
+                  <p class="text-sm font-semibold text-slate-900">Variable Bonus</p>
+                  <p class="text-[11px] text-slate-500">Log extra income anytime</p>
+                </div>
+              </div>
+              <button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: "maria", type: "income", category: "bonus", amount: "", note: "Monthly Bonus" }))}'
+                      class="px-2.5 py-1 rounded-lg theme-soft text-[11px] font-bold shrink-0">+ Bonus</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- Donut Chart Breakdown -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-bold text-slate-900">Spending Breakdown</h2>
+            <span id="donut-mode-badge" class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full theme-soft">Planned</span>
+          </div>
+          <div class="h-44 relative mb-3">
+            <canvas id="person-donut"></canvas>
+          </div>
+          <div id="donut-legend" class="divide-y divide-slate-100/80"></div>
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-center justify-between mb-1">
+            <h2 class="text-sm font-bold text-slate-900">Recent Activity</h2>
+            <span class="text-[11px] font-medium text-slate-400 tabular">${stats.txs.length} ${stats.txs.length === 1 ? "entry" : "entries"}</span>
+          </div>
+          ${renderActivityRows(stats.txs, false)}
+        </section>
+      `;
+    }
+
+    function renderOursTab() {
+      const shared = computeSharedStats();
+      const overallPct = Math.min(100, (shared.totalSavedAll / shared.totalTargetAll) * 100);
+      const edPct = Math.min(100, (shared.edwardMonthly / state.edward.oursShare) * 100);
+      const maPct = Math.min(100, (shared.mariaMonthly / state.maria.oursShare) * 100);
+
+      const goalsHTML = shared.goals.map(g => `
+        <div class="app-card p-4 space-y-2.5">
+          <div class="flex items-start justify-between gap-2">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div class="w-10 h-10 rounded-2xl theme-soft flex items-center justify-center text-xl shrink-0">${g.emoji}</div>
+              <div class="min-w-0">
+                <h3 class="text-sm font-bold text-slate-900 truncate">${escapeHTML(g.name)}</h3>
+                <p class="text-[11px] text-slate-500 tabular">
+                  ${g.monthlyAdded > 0 ? `+${formatUSDCompact(g.monthlyAdded)} this month · ` : ""}${Math.round(g.pct)}% funded
+                </p>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" data-edit-goal="${escapeHTML(g.id)}" aria-label="Edit ${escapeHTML(g.name)}"
+                      class="w-7 h-7 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-500 flex items-center justify-center text-xs">
+                ✎
+              </button>
+              <button type="button" data-quick='${escapeHTML(JSON.stringify({ owner: entryOwner, type: "shared_deposit", category: g.id, amount: "", note: `Deposit to ${g.name}` }))}'
+                      class="px-2.5 py-1.5 rounded-lg theme-soft text-[11px] font-bold hover:opacity-80 transition">
+                + Deposit
+              </button>
+            </div>
+          </div>
+
+          <div class="flex items-baseline justify-between text-xs tabular">
+            <span class="font-extrabold text-slate-900">${formatUSD(g.totalSaved)}</span>
+            <span class="font-semibold text-slate-400">Goal ${formatUSDCompact(g.target)}</span>
+          </div>
+          <div class="h-2.5 w-full rounded-full bg-slate-100 overflow-hidden">
+            <div class="theme-bar h-full rounded-full" style="width:${g.pct}%"></div>
+          </div>
+        </div>
+      `).join("");
+
+      const activityList = oursActivityFilter === "all" ? state.transactions : shared.depositTxs;
+
+      return `
+        <!-- Shared Pool Hero -->
+        <section class="theme-hero rounded-[26px] p-5 text-white shadow-lg fade-up">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <p class="text-xs font-semibold text-white/75 uppercase tracking-wider">Ours · Shared Pool Total</p>
+              <p class="text-[2.25rem] font-extrabold tracking-tight leading-tight tabular mt-1">
+                ${formatUSD(shared.totalSavedAll)}
+              </p>
+              <p class="text-xs font-medium text-white/70 tabular mt-0.5">
+                ≈ ${formatLBP(shared.totalSavedAll * state.exchangeRate)}
+              </p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-white/15 text-[11px] font-bold text-white/95 tabular">
+              Target ${formatUSDCompact(shared.totalTargetAll)}
+            </span>
+          </div>
+
+          <div class="mt-4">
+            <div class="flex justify-between text-[11px] font-semibold text-white/80 mb-1.5 tabular">
+              <span>Combined Progress</span>
+              <span>${overallPct.toFixed(1)}%</span>
+            </div>
+            <div class="h-2.5 rounded-full bg-white/20 overflow-hidden">
+              <div class="h-full rounded-full bg-white transition-all duration-500" style="width:${overallPct}%"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Monthly Contribution Tracker ($200/mo = $100 each) -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm font-bold text-slate-900">Monthly Pool Contribution</h2>
+              <p class="text-[11px] text-slate-500">$200/mo target ($100 Edward + $100 Maria)</p>
+            </div>
+            <span class="text-xs font-extrabold tabular theme-text">${formatUSDCompact(shared.totalMonthly)} / $200</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div class="rounded-xl bg-green-50/70 p-3">
+              <div class="flex items-center justify-between text-[11px] font-bold text-green-900 mb-1.5">
+                <span>Edward</span>
+                <span class="tabular">${formatUSDCompact(shared.edwardMonthly)} / $${state.edward.oursShare}</span>
+              </div>
+              <div class="h-2 rounded-full bg-green-200/70 overflow-hidden">
+                <div class="h-full rounded-full bg-green-800 transition-all duration-300" style="width:${edPct}%"></div>
+              </div>
+            </div>
+            <div class="rounded-xl bg-purple-50/70 p-3">
+              <div class="flex items-center justify-between text-[11px] font-bold text-purple-900 mb-1.5">
+                <span>Maria</span>
+                <span class="tabular">${formatUSDCompact(shared.mariaMonthly)} / $${state.maria.oursShare}</span>
+              </div>
+              <div class="h-2 rounded-full bg-purple-200/70 overflow-hidden">
+                <div class="h-full rounded-full bg-purple-700 transition-all duration-300" style="width:${maPct}%"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5 Goal Buckets -->
+        <section class="space-y-3 fade-up">
+          <div class="flex items-center justify-between px-1">
+            <h2 class="text-sm font-bold text-slate-900">Shared Goals (5 Buckets)</h2>
+            <span class="text-[11px] text-slate-400">Deleting a deposit rolls back</span>
+          </div>
+          ${goalsHTML}
+        </section>
+
+        <!-- Recent Activity -->
+        <section class="app-card p-4 fade-up">
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <h2 class="text-sm font-bold text-slate-900">Activity</h2>
+            <div class="inline-flex rounded-lg bg-slate-100 p-0.5">
+              <button type="button" data-ours-filter="shared"
+                      class="px-2.5 py-1 rounded-md text-[11px] font-bold transition ${oursActivityFilter === "shared" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}">
+                Deposits
+              </button>
+              <button type="button" data-ours-filter="all"
+                      class="px-2.5 py-1 rounded-md text-[11px] font-bold transition ${oursActivityFilter === "all" ? "bg-white text-slate-900 shadow-sm" : "text-slate-500"}">
+                All
+              </button>
+            </div>
+          </div>
+          ${renderActivityRows(activityList, true)}
+        </section>
+      `;
+    }
+
+    function render() {
+      document.getElementById("header-month-label").textContent = formatMonthLabel(state.activeMonth);
+      document.getElementById("header-rate-val").textContent = Math.round(state.exchangeRate).toLocaleString("en-US");
+
+      const container = document.getElementById("tab-content");
+      if (activeTab === "edward") {
+        container.innerHTML = renderEdwardTab();
+        renderPersonDonut("edward", computePersonStats("edward"));
+      } else if (activeTab === "maria") {
+        container.innerHTML = renderMariaTab();
+        renderPersonDonut("maria", computePersonStats("maria"));
+      } else {
+        destroyDonut();
+        container.innerHTML = renderOursTab();
+      }
+
+      bindDynamicHandlers();
+    }
+
+    function bindDynamicHandlers() {
+      // Quick-log shortcuts
+      document.querySelectorAll("[data-quick]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const prefill = JSON.parse(btn.dataset.quick);
+          openEntryModal(prefill);
+        });
+      });
+
+      // Delete transaction buttons
+      document.querySelectorAll("[data-delete-id]").forEach(btn => {
+        btn.addEventListener("click", () => openDeleteModal(btn.dataset.deleteId));
+      });
+
+      // Edit shared goal buttons
+      document.querySelectorAll("[data-edit-goal]").forEach(btn => {
+        btn.addEventListener("click", () => openGoalModal(btn.dataset.editGoal));
+      });
+
+      // Ours activity filter
+      document.querySelectorAll("[data-ours-filter]").forEach(btn => {
+        btn.addEventListener("click", () => {
+          oursActivityFilter = btn.dataset.oursFilter;
+          render();
+        });
+      });
+
+      // Edward savings month stepper
+      const decBtn = document.getElementById("ed-month-dec");
+      const incBtn = document.getElementById("ed-month-inc");
+      if (decBtn) {
+        decBtn.addEventListener("click", () => {
+          if (state.edward.savingsMonth <= 1) return;
+          const next = structuredClone(state);
+          next.edward.savingsMonth -= 1;
+          persistState(next, `Edward savings set to Month ${next.edward.savingsMonth}`);
+        });
+      }
+      if (incBtn) {
+        incBtn.addEventListener("click", () => {
+          const next = structuredClone(state);
+          next.edward.savingsMonth += 1;
+          persistState(next, `Edward savings set to Month ${next.edward.savingsMonth}`);
+        });
+      }
+    }
+
+    // =========================================================================
+    // 8. MODALS (Add Entry, Settings, Reset, Edit Goal, Delete)
+    // =========================================================================
+    function openModal(id) {
+      document.getElementById(id).classList.add("open");
+    }
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+    document.querySelectorAll("[data-close]").forEach(btn => {
+      btn.addEventListener("click", () => closeModal(btn.dataset.close));
+    });
+    document.querySelectorAll(".sheet-backdrop").forEach(backdrop => {
+      backdrop.addEventListener("click", (e) => {
+        if (e.target === backdrop) closeModal(backdrop.id);
+      });
+    });
+
+    // --- Add Entry Modal ---
+    function syncOwnerButtons() {
+      document.querySelectorAll(".owner-btn").forEach(btn => {
+        const active = btn.dataset.owner === entryOwner;
+        const isEd = btn.dataset.owner === "edward";
+        btn.className = "owner-btn py-2.5 rounded-xl text-xs font-bold border transition " +
+          (active
+            ? (isEd ? "bg-green-900 text-white border-green-900" : "bg-purple-800 text-white border-purple-800")
+            : "bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100");
+      });
+    }
+
+    function syncCurrencyButtons() {
+      document.querySelectorAll(".cur-btn").forEach(btn => {
+        const active = btn.dataset.currency === entryCurrency;
+        btn.className = "cur-btn px-2.5 py-1 rounded-md text-[11px] font-bold transition " +
+          (active ? "bg-white text-slate-900 shadow-sm" : "text-slate-500");
+      });
+      document.getElementById("entry-currency-prefix").textContent = entryCurrency === "USD" ? "$" : "ل.ل";
+      document.getElementById("entry-currency-prefix").className =
+        entryCurrency === "USD"
+          ? "absolute left-3.5 top-1/2 -translate-y-1/2 text-lg font-bold text-slate-400"
+          : "absolute left-3 top-1/2 -translate-y-1/2 text-sm font-bold text-slate-400";
+      document.getElementById("entry-amount").classList.toggle("pl-10", entryCurrency === "USD");
+      document.getElementById("entry-amount").classList.toggle("pl-12", entryCurrency === "LBP");
+      document.getElementById("entry-amount").placeholder = entryCurrency === "USD" ? "0.00" : "0";
+      updateConversionPreview();
+    }
+
+    function populateCategoryDropdown(type, selectedId = null) {
+      const select = document.getElementById("entry-category");
+      const hint = document.getElementById("entry-cat-hint");
+      const options = CATEGORIES_BY_TYPE[type] || [];
+      select.innerHTML = options.map(opt =>
+        `<option value="${escapeHTML(opt.id)}">${opt.emoji} ${escapeHTML(opt.label)}</option>`
+      ).join("");
+
+      if (selectedId && options.some(o => o.id === selectedId)) {
+        select.value = selectedId;
+      }
+
+      const hints = {
+        expense: "Deducts from spending",
+        income: "Adds to spending",
+        personal_saving: "Updates personal bar",
+        shared_deposit: "Updates Ours bucket"
+      };
+      hint.textContent = hints[type] || "";
+    }
+
+    function updateConversionPreview() {
+      const raw = Number(document.getElementById("entry-amount").value) || 0;
+      const preview = document.getElementById("entry-conversion-preview");
+      document.getElementById("entry-rate-hint").textContent =
+        `Rate: ${Math.round(state.exchangeRate).toLocaleString("en-US")} LBP/$1`;
+
+      if (entryCurrency === "USD") {
+        preview.textContent = `≈ ${formatLBP(raw * state.exchangeRate)}`;
+      } else {
+        preview.textContent = `≈ ${formatUSD(raw / state.exchangeRate)} USD`;
+      }
+    }
+
+    function openEntryModal(prefill = {}) {
+      document.getElementById("entry-error").classList.add("hidden");
+      entryOwner = prefill.owner || (activeTab === "maria" ? "maria" : "edward");
+      entryCurrency = prefill.currency || "USD";
+
+      const defaultType = prefill.type || (activeTab === "ours" ? "shared_deposit" : "expense");
+      document.getElementById("entry-type").value = defaultType;
+      populateCategoryDropdown(defaultType, prefill.category || null);
+
+      document.getElementById("entry-amount").value = prefill.amount !== undefined && prefill.amount !== "" ? prefill.amount : "";
+      document.getElementById("entry-note").value = prefill.note || "";
+      document.getElementById("entry-date").value = prefill.date || todayISO();
+
+      syncOwnerButtons();
+      syncCurrencyButtons();
+      openModal("entry-modal");
+    }
+
+    document.getElementById("fab-add-btn").addEventListener("click", () => openEntryModal());
+    document.querySelectorAll(".owner-btn").forEach(btn => {
+      btn.addEventListener("click", () => { entryOwner = btn.dataset.owner; syncOwnerButtons(); });
+    });
+    document.querySelectorAll(".cur-btn").forEach(btn => {
+      btn.addEventListener("click", () => { entryCurrency = btn.dataset.currency; syncCurrencyButtons(); });
+    });
+    document.getElementById("entry-type").addEventListener("change", (e) => {
+      populateCategoryDropdown(e.target.value);
+    });
+    document.getElementById("entry-amount").addEventListener("input", updateConversionPreview);
+
+    document.getElementById("entry-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const errBox = document.getElementById("entry-error");
+      errBox.classList.add("hidden");
+
+      const type = document.getElementById("entry-type").value;
+      const category = document.getElementById("entry-category").value;
+      const originalAmount = Number(document.getElementById("entry-amount").value);
+      const note = document.getElementById("entry-note").value.trim();
+      const date = document.getElementById("entry-date").value || todayISO();
+
+      if (!TX_TYPES[type] || !CATEGORY_LOOKUP[type]?.[category]) {
+        errBox.textContent = "Invalid category selected for this transaction type.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+      if (!Number.isFinite(originalAmount) || originalAmount <= 0) {
+        errBox.textContent = "Please enter an amount greater than 0.";
+        errBox.classList.remove("hidden");
+        return;
+      }
+
+      const usdAmount = entryCurrency === "USD"
+        ? round2(originalAmount)
+        : round2(originalAmount / state.exchangeRate);
+
+      const newTx = {
+        id: `tx_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        owner: entryOwner,
+        type,
+        category,
+        currency: entryCurrency,
+        originalAmount: entryCurrency === "LBP" ? Math.round(originalAmount) : round2(originalAmount),
+        rateUsed: state.exchangeRate,
+        usdAmount,
+        note,
+        date,
+        createdAt: new Date().toISOString()
+      };
+
+      const next = structuredClone(state);
+      next.transactions.unshift(newTx);
+      closeModal("entry-modal");
+      const cat = CATEGORY_LOOKUP[type][category];
+      await persistState(next, `Saved ${cat.emoji} ${formatUSD(usdAmount)}`);
+    });
+
+    // --- Delete Transaction Modal (Accurate Rollback!) ---
+    function openDeleteModal(txId) {
+      const tx = state.transactions.find(t => t.id === txId);
+      if (!tx) return;
+      pendingDeleteId = txId;
+      const cat = CATEGORY_LOOKUP[tx.type]?.[tx.category] || { emoji: "", label: tx.category };
+      let impact = "Remaining Spending will update automatically.";
+      if (tx.type === "shared_deposit") {
+        impact = `This will roll back ${formatUSD(tx.usdAmount)} from ${cat.emoji} ${cat.label} and restore ${tx.owner === "edward" ? "Edward" : "Maria"}'s Remaining Spending.`;
+      } else if (tx.type === "personal_saving") {
+        impact = `This will roll back ${formatUSD(tx.usdAmount)} from ${tx.owner === "edward" ? "Edward" : "Maria"}'s Personal Savings progress bar.`;
+      }
+      document.getElementById("delete-modal-desc").textContent =
+        `Remove "${cat.emoji} ${cat.label}" (${formatUSD(tx.usdAmount)}${tx.note ? ` · ${tx.note}` : ""})? ${impact}`;
+      openModal("delete-modal");
+    }
+
+    document.getElementById("confirm-delete-btn").addEventListener("click", async () => {
+      if (!pendingDeleteId) return;
+      const next = structuredClone(state);
+      next.transactions = next.transactions.filter(t => t.id !== pendingDeleteId);
+      pendingDeleteId = null;
+      closeModal("delete-modal");
+      await persistState(next, "Entry deleted & totals rolled back");
+    });
+
+    // --- Edit Goal Modal ---
+    function openGoalModal(goalId) {
+      const goal = state.sharedGoals.find(g => g.id === goalId);
+      if (!goal) return;
+      document.getElementById("goal-modal-title").textContent = `${goal.emoji} Edit ${goal.name}`;
+      document.getElementById("goal-edit-id").value = goal.id;
+      document.getElementById("goal-edit-base").value = goal.baseAmount || 0;
+      document.getElementById("goal-edit-target").value = goal.target;
+      openModal("goal-modal");
+    }
+
+    document.getElementById("goal-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const id = document.getElementById("goal-edit-id").value;
+      const base = Math.max(0, round2(Number(document.getElementById("goal-edit-base").value) || 0));
+      const target = Math.max(1, round2(Number(document.getElementById("goal-edit-target").value) || 1));
+      const next = structuredClone(state);
+      const goal = next.sharedGoals.find(g => g.id === id);
+      if (goal) {
+        goal.baseAmount = base;
+        goal.target = target;
+      }
+      closeModal("goal-modal");
+      await persistState(next, "Goal updated");
+    });
+
+    // --- Settings Modal ---
+    function openSettingsModal() {
+      document.getElementById("settings-user-email").textContent = currentUser?.email || "—";
+      document.getElementById("settings-rate-input").value = Math.round(state.exchangeRate);
+
+      const listEl = document.getElementById("settings-installments-list");
+      listEl.innerHTML = state.edward.installments.map((inst, i) => `
+        <div class="grid grid-cols-12 gap-2 items-center bg-slate-50 rounded-xl p-2 border border-slate-200/70">
+          <div class="col-span-5">
+            <p class="text-xs font-bold text-slate-900 truncate">${escapeHTML(inst.name)}</p>
+            <p class="text-[10px] text-slate-500">${inst.endMonth ? `Until ${formatMonthLabel(inst.endMonth)}` : "Fixed countdown"}</p>
+          </div>
+          <div class="col-span-4">
+            <input type="number" step="0.5" min="0" data-inst-amt="${i}" value="${inst.amount}" aria-label="${escapeHTML(inst.name)} amount"
+                   class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold tabular text-slate-900" />
+          </div>
+          <div class="col-span-3">
+            ${inst.endMonth
+              ? `<span class="block text-center text-[11px] font-bold text-slate-600 tabular">${getInstallmentMonthsLeft(inst)} mo</span>`
+              : `<input type="number" step="1" min="0" max="60" data-inst-mo="${i}" value="${inst.monthsLeft ?? 0}" aria-label="${escapeHTML(inst.name)} months left"
+                        class="w-full rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-bold tabular text-slate-900" />`
+            }
+          </div>
+        </div>
+      `).join("");
+
+      openModal("settings-modal");
+    }
+
+    document.getElementById("settings-btn").addEventListener("click", openSettingsModal);
+    document.getElementById("rate-chip-btn").addEventListener("click", openSettingsModal);
+
+    document.getElementById("save-rate-btn").addEventListener("click", async () => {
+      const val = Number(document.getElementById("settings-rate-input").value);
+      if (!Number.isFinite(val) || val <= 0) {
+        showToast("Enter a valid positive rate");
+        return;
+      }
+      const next = structuredClone(state);
+      next.exchangeRate = Math.round(val);
+      await persistState(next, `Rate set to ${next.exchangeRate.toLocaleString("en-US")} LBP/$1`);
+    });
+
+    document.getElementById("save-installments-btn").addEventListener("click", async () => {
+      const next = structuredClone(state);
+      next.edward.installments.forEach((inst, i) => {
+        const amtInput = document.querySelector(`[data-inst-amt="${i}"]`);
+        const moInput = document.querySelector(`[data-inst-mo="${i}"]`);
+        if (amtInput) inst.amount = Math.max(0, round2(Number(amtInput.value) || 0));
+        if (moInput && !inst.endMonth) inst.monthsLeft = Math.max(0, Math.round(Number(moInput.value) || 0));
+      });
+      await persistState(next, "Installments updated");
+    });
+
+    document.getElementById("open-reset-btn").addEventListener("click", () => {
+      closeModal("settings-modal");
+      openModal("reset-modal");
+    });
+
+    document.getElementById("confirm-reset-btn").addEventListener("click", async () => {
+      const keepGoals = document.getElementById("reset-keep-goals").checked;
+      const advance = document.getElementById("reset-advance-month").checked;
+      const next = structuredClone(state);
+
+      if (keepGoals) {
+        const shared = computeSharedStats();
+        next.sharedGoals.forEach(g => {
+          const live = shared.goals.find(x => x.id === g.id);
+          g.baseAmount = live ? live.totalSaved : g.baseAmount;
+        });
+      } else {
+        next.sharedGoals.forEach(g => { g.baseAmount = 0; });
+      }
+
+      // Archive personal savings totals before clearing monthly activity
+      const edStats = computePersonStats("edward");
+      const maStats = computePersonStats("maria");
+      next.edward.archivedSavings = round2((next.edward.archivedSavings || 0) + edStats.personalSavings);
+      next.maria.archivedSavings = round2((next.maria.archivedSavings || 0) + maStats.personalSavings);
+
+      if (advance) {
+        next.activeMonth = advanceMonthKey(next.activeMonth, 1);
+        next.edward.savingsMonth += 1;
+        next.edward.installments.forEach(inst => {
+          if (!inst.endMonth && (inst.monthsLeft || 0) > 0) {
+            inst.monthsLeft -= 1;
+          }
+        });
+      }
+
+      next.transactions = [];
+      closeModal("reset-modal");
+      await persistState(next, "Monthly activity reset to $0.00");
+    });
+
+    document.getElementById("export-json-btn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `ours-budget-${state.activeMonth}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("Backup downloaded");
+    });
+
+    document.getElementById("signout-btn").addEventListener("click", async () => {
+      closeModal("settings-modal");
+      await handleSignOut();
+    });
+
+    document.getElementById("denied-signout-btn").addEventListener("click", handleSignOut);
+
+    // =========================================================================
+    // 9. AUTHENTICATION FLOW (Real Firebase Auth — NO PIN Lock!)
+    // =========================================================================
+    function showScreen(name) {
+      document.getElementById("loading-screen").classList.toggle("hidden", name !== "loading");
+      document.getElementById("auth-screen").classList.toggle("hidden", name !== "auth");
+      document.getElementById("denied-screen").classList.toggle("hidden", name !== "denied");
+      document.getElementById("app-shell").classList.toggle("hidden", name !== "app");
+    }
+
+    function showAccessDenied(email) {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      document.getElementById("denied-email").textContent = email || "";
+      showScreen("denied");
+    }
+
+    function isEmailAllowed(email) {
+      if (!ALLOWED_EMAILS.length) return true; // Enforced strictly by Firestore Security Rules
+      return ALLOWED_EMAILS.map(e => e.toLowerCase()).includes(String(email || "").toLowerCase());
+    }
+
+    function friendlyAuthError(err) {
+      const code = err?.code || "";
+      if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found") {
+        return "Incorrect email or password. Make sure your account exists in Firebase Console → Authentication.";
+      }
+      if (code === "auth/invalid-email") return "Please enter a valid email address.";
+      if (code === "auth/too-many-requests") return "Too many attempts. Please wait a minute and try again.";
+      if (code === "auth/network-request-failed") return "Network error. Check your internet connection.";
+      if (code === "auth/popup-blocked" || code === "auth/operation-not-supported-in-this-environment") {
+        return "Google Sign-In popup was blocked on this device/PWA. Please sign in with Email & Password instead.";
+      }
+      if (code === "auth/popup-closed-by-user") return "Sign-in cancelled.";
+      if (code === "auth/unauthorized-domain") {
+        return "This domain isn't authorized yet in Firebase Console → Authentication → Settings → Authorized domains.";
+      }
+      return err?.message || "Could not sign in. Please try again.";
+    }
+
+    function setAuthFeedback(errorMsg = "", noticeMsg = "") {
+      const errEl = document.getElementById("auth-error");
+      const noteEl = document.getElementById("auth-notice");
+      errEl.textContent = errorMsg;
+      errEl.classList.toggle("hidden", !errorMsg);
+      noteEl.textContent = noticeMsg;
+      noteEl.classList.toggle("hidden", !noticeMsg);
+    }
+
+    document.getElementById("toggle-pw-btn").addEventListener("click", (e) => {
+      const pw = document.getElementById("login-password");
+      const show = pw.type === "password";
+      pw.type = show ? "text" : "password";
+      e.target.textContent = show ? "Hide" : "Show";
+    });
+
+    document.getElementById("login-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      setAuthFeedback();
+      const email = document.getElementById("login-email").value.trim();
+      const password = document.getElementById("login-password").value;
+      if (!email || !password) {
+        setAuthFeedback("Please enter both your email and password.");
+        return;
+      }
+
+      const btn = document.getElementById("login-submit-btn");
+      const spinner = document.getElementById("login-spinner");
+      btn.disabled = true;
+      spinner.classList.remove("hidden");
+      try {
+        await signInWithEmailAndPassword(auth, email, password);
+      } catch (err) {
+        setAuthFeedback(friendlyAuthError(err));
+      } finally {
+        btn.disabled = false;
+        spinner.classList.add("hidden");
+      }
+    });
+
+    document.getElementById("forgot-password-btn").addEventListener("click", async () => {
+      setAuthFeedback();
+      const email = document.getElementById("login-email").value.trim();
+      if (!email) {
+        setAuthFeedback("Enter your email above first, then tap Forgot password.");
+        return;
+      }
+      try {
+        await sendPasswordResetEmail(auth, email);
+        setAuthFeedback("", `Password reset link sent to ${email}.`);
+      } catch (err) {
+        setAuthFeedback(friendlyAuthError(err));
+      }
+    });
+
+    document.getElementById("google-signin-btn").addEventListener("click", async () => {
+      setAuthFeedback();
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: "select_account" });
+      try {
+        await signInWithPopup(auth, provider);
+      } catch (err) {
+        setAuthFeedback(friendlyAuthError(err));
+      }
+    });
+
+    async function handleSignOut() {
+      if (unsubscribeSnapshot) {
+        unsubscribeSnapshot();
+        unsubscribeSnapshot = null;
+      }
+      currentUser = null;
+      try {
+        await signOut(auth);
+      } catch {
+        showScreen("auth");
+      }
+    }
+
+    function startFirestoreSync() {
+      if (unsubscribeSnapshot) unsubscribeSnapshot();
+      setSyncStatus("connecting", "Connecting…");
+
+      unsubscribeSnapshot = onSnapshot(
+        budgetDocRef,
+        { includeMetadataChanges: true },
+        async (snap) => {
+          const fromCache = snap.metadata.fromCache;
+          if (!navigator.onLine || fromCache) {
+            setSyncStatus("offline", "Offline · Local");
+          } else {
+            setSyncStatus("live", "Live · Firestore");
+          }
+
+          if (snap.exists()) {
+            state = normalizeState(snap.data());
+            saveLocalCache(state);
+            showScreen("app");
+            applyTheme(activeTab);
+            render();
+          } else if (!fromCache) {
+            // First-time seed of shared/ours_v2 with clean $0.00 payday start
+            const fresh = defaultState();
+            fresh.updatedAt = new Date().toISOString();
+            fresh.updatedBy = currentUser?.email || "init";
+            state = fresh;
+            saveLocalCache(state);
+            showScreen("app");
+            applyTheme(activeTab);
+            render();
+            try {
+              await setDoc(budgetDocRef, JSON.parse(JSON.stringify(fresh)));
+            } catch (err) {
+              if (err?.code === "permission-denied") showAccessDenied(currentUser?.email);
+            }
+          } else {
+            // Offline before first doc read
+            showScreen("app");
+            applyTheme(activeTab);
+            render();
+          }
+        },
+        (err) => {
+          if (err?.code === "permission-denied") {
+            showAccessDenied(currentUser?.email);
+            return;
+          }
+          setSyncStatus("offline", "Offline · Local");
+          showScreen("app");
+          applyTheme(activeTab);
+          render();
+        }
+      );
+    }
+
+    onAuthStateChanged(auth, (user) => {
+      if (!user) {
+        currentUser = null;
+        if (unsubscribeSnapshot) {
+          unsubscribeSnapshot();
+          unsubscribeSnapshot = null;
+        }
+        showScreen("auth");
+        return;
+      }
+
+      if (!isEmailAllowed(user.email)) {
+        currentUser = user;
+        showAccessDenied(user.email);
+        return;
+      }
+
+      currentUser = user;
+      startFirestoreSync();
+    });
+  </script>
+</body>
+</html>
